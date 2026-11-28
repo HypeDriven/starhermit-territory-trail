@@ -54,11 +54,20 @@ export function loadSfx(): void {
       if (clips.length) banks.set(ev, new SoundBank({ clips, order: "sequence", bus: "effects" }));
     });
   }
-  renderAmbience().then((c) => { ambClip = c; }, (e: unknown) => { console.warn(`audio: ${String(e)}`); });
 }
 
 /** Each frame, once the mixer runs: the ambience voice. */
+let __bedsStarted = false;
+function startBeds(): void {
+  if (__bedsStarted) return;
+  __bedsStarted = true;
+  void (async () => {
+    renderAmbience().then((c) => { ambClip = c; }, (e: unknown) => { console.warn(`audio: ${String(e)}`); });
+  })();
+}
+
 export function update(): void {
+  startBeds();
   if (context.state !== "running" || !ambClip || ambVoice) return;
   try { ambVoice = playClip(ambClip, { bus: "music", gain: AMB_GAIN, loop: true }); } catch { ambVoice = null; }
 }
