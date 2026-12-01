@@ -12,7 +12,7 @@
     "metadataSource": "starhermit.txt",
     "createdAt": "2026-09-01T09:42:19.743412+00:00",
     "coverArtSource": "manifest",
-    "coverArtUpdatedAt": "2026-11-28T15:50:11.588834+00:00",
+    "coverArtUpdatedAt": "2026-12-01T22:20:40.707156+00:00",
     "submittedByUserId": "2712e04e-461b-4d23-81ae-e40b429128a8",
     "submittedByUsername": "starhermit",
     "hosting": {
@@ -22,9 +22,9 @@
       "pinnedCommitSha": null,
       "deployedCommitSha": null,
       "deployError": null,
-      "deployedAt": "2026-11-28T15:50:11.573547+00:00",
+      "deployedAt": "2026-12-01T22:20:40.692571+00:00",
       "externalLaunchUrl": null,
-      "engineVersion": "1.53.0",
+      "engineVersion": "1.55.0",
       "deployWarning": null
     },
     "description": "Leave your territory to draw trails, reconnect to claim land, and cut exposed rival trails.",
@@ -36,19 +36,19 @@
     "links": [],
     "isDisabled": false
   },
-  "publishedAt": "2026-11-28T15:50:11.799Z",
-  "sourceCommit": "3ef4c21e5faedf82ed520b4fa1865671f9c3310a",
-  "bytesReceived": 1718145,
-  "archiveSha256": "2e9be7c2a870fe5044c774bf04416e1d6746bd3f54e29a81af9bd23946b51da1",
+  "publishedAt": "2026-12-01T22:20:40.795Z",
+  "sourceCommit": "ee77c864ff567e2700ede9a19d9ce48820277b27",
+  "bytesReceived": 1718080,
+  "archiveSha256": "e0fff61e84d6810175df835d145b65616ce08f4fdb58177faf8e87a4c5c86b89",
   "indexSha256": "4682d06bdae070bf29d8132634d795d6724e8a95823f135d619257d0b16b6617",
   "result": {
     "clientPublished": true,
     "serverImageLoaded": false,
     "imageDigest": null,
-    "bytesReceived": 1718145,
+    "bytesReceived": 1718080,
     "mode": "replace",
     "filesRemoved": 0,
-    "engineVersion": "1.53.0",
+    "engineVersion": "1.55.0",
     "deployWarning": null
   },
   "liveVerification": {
