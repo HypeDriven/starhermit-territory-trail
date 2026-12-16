@@ -2,9 +2,8 @@
 // platform binds to a started room for the round, refereed by server.js
 // (after ~/games/spot-kick js/online.js and ~/games/poker src/online.js).
 //
-// Create room makes a room of one team with four seats and opens it for quick
-// join; Quick join joins an open room of this game (none open: say so, as the
-// browser build did). The room's host presses Start round (the platform also
+// Each hosted entry point creates or joins the selected shape: four solo seats
+// or two teams of two. The room's host presses Start round (the platform also
 // starts a full room by itself); the platform fills the empty seats with AI
 // participants and binds a session running server.js. Every client then opens
 // the session's game socket, sends { type: 'sync' } on every (re)connection and
@@ -20,9 +19,12 @@
 
 export const SEATS = 4;
 export const SHAPE = { teamCount: 1, seatsPerTeam: SEATS };
+export const TEAMS_SHAPE = { teamCount: 2, seatsPerTeam: 2 };
 
-export function newRoom() {
-  return { ...SHAPE, backfillAiPlayers: true, metadata: { mode: 'ffa' } };
+export const SIZES = ['small', 'medium', 'large'];
+
+export function newRoom(teams = false, size = 'medium', friends = false) {
+  return { ...(teams ? TEAMS_SHAPE : SHAPE), backfillAiPlayers: true, metadata: { mode: teams ? 'teams' : 'ffa', size: SIZES.indexOf(size) < 0 ? 'medium' : size, friends: !!friends } };
 }
 
 const errKind = (e) => (e && (e.kind || e.code)) || '';
@@ -40,16 +42,17 @@ async function recoverConflict(platform, e) {
 }
 
 /** Create room: a new room, opened for quick join. */
-export async function createRoom(platform) {
+export async function createRoom(platform, teams = false, size = 'medium', friends = false) {
   try {
-    const room = await platform.createRoom(newRoom());
+    const room = await platform.createRoom(newRoom(teams, size, friends));
+    if (friends) return room; // a friends room stays closed to quick join: only the invite link sits people down
     return await platform.openRoom(room.id).catch(() => room);
   } catch (e) { return recoverConflict(platform, e); }
 }
 
 /** Quick join: an open room of this game, or null when none is open. */
-export async function quickJoin(platform) {
-  try { return await platform.quickJoin(SHAPE); } catch (e) { return recoverConflict(platform, e); }
+export async function quickJoin(platform, teams = false) {
+  try { return await platform.quickJoin(teams ? TEAMS_SHAPE : SHAPE); } catch (e) { return recoverConflict(platform, e); }
 }
 
 export function isHost(room, userId) { return !!room && !!userId && room.hostUserId === userId; }
@@ -143,11 +146,14 @@ export function stateFromSnap(table, snap, prev) {
     return {
       id: s.id, name: s.name, isBot: !!s.ai, userId: s.userId, x: p[0], y: p[1], dir: p[2] >= 0 ? DIRS[p[2]] : null, pendingDir: null,
       alive: !!p[3], area: p[4], eliminations: p[5], trail: { length: p[6] }, invalidActions: p[7], outside: p[6] > 0,
+      ...(table.teams ? { team: s.team } : {}),
     };
   });
   return {
     version: 1, seed: 0, width: w, height: h, maxTicks: table.maxTicks, areaGoal: table.areaGoal, tick: snap.k,
     phase: snap.ph === 'ended' ? 'ended' : 'active', reason: null, winner: null, cells, trailOf, players, commands: [], hashes: [], eliminatedOrder: [],
+    ...(table.teams ? { teams: true } : {}),
+    ...(table.rocks ? { rocks: Array.from(table.rocks, (ch) => ch === '1' ? 1 : 0) } : {}),
   };
 }
 
@@ -206,6 +212,8 @@ export class MatchClient {
     this._pendingDir = dir;
     return false;
   }
+  /** Calls the round (the script counts the votes by land held). */
+  call() { if (this._game && this.connected) this._game.send({ type: 'call' }); }
   /** Each frame: an input paced away is sent again. */
   update() { if (this._pendingDir) this.steer(this._pendingDir); }
 

@@ -1,0 +1,29 @@
+# Join the 2v2 room on a portrait device.
+# Steer with the touch pad after the shared-color objective appears.
+# The referee records the result.
+# viewport 390x844@2
+until 900 =Hosted Play
+frames 60
+touch =Hosted Play
+until 300 =Join team room
+frames 10
+touch =Join team room
+until 600 =Leave room
+frames 10
+save teams-guest-room
+until 3000 Work with your teammate
+frames 300
+save teams-guest-play
+repeat 20000 until Result recorded by the StarHermit server
+  touch =Move down
+  frames 10
+  touch =Move right
+  frames 10
+  touch =Move up
+  frames 10
+  touch =Move left
+  frames 10
+end
+frames 30
+save teams-guest-results
+expect Standings

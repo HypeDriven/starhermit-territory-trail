@@ -40,8 +40,8 @@ import { L, S, T } from "./i18n.ts";
 import * as platform from "./platform.ts";
 import { token } from "./style.ts";
 import {
-  app, cameraReset, click, closeOverlay, fresh, field, goHome, hostedJoin, hostedLeaveButton, hostedStart, invite, keysFor, later,
-  leaveFromPause, localPlayer, nextRound, openHosted, openModes, openOverlay, openSetup, pauseGame, play, relaunch, restartRound, resultsHeadline,
+  app, claimPop, homeHint, nowMs, callRound, cycleHostSize, toggleHostFriends, canCall, cameraReset, click, closeOverlay, fresh, field, goHome, hostedJoin, hostedLeaveButton, hostedStart, invite, keysFor, later,
+  leaveFromPause, localPlayer, nextRound, wonRound, openHosted, openModes, openOverlay, openSetup, pauseGame, play, relaunch, restartRound, resultsHeadline,
   resultsLbLine, resumeGame, rosterNames, sendDir, signIn, startChallenge, startDaily, startJourneyStage, startLesson, startPractice,
   undo, viewState, type Msg,
 } from "./main.ts";
@@ -150,7 +150,9 @@ function statusBar(L0: Layout): number {
   paint("bar-bg", 0, 0, L0.lw, h, "bar");
   const inner = L0.lw - 2 * padX;
   const st = viewState();
-  const mode = app.modeData && st && app.phase !== "title" && app.phase !== "mode-select" ? app.modeData.label() : "";
+  const shortTeam = L0.narrow && st?.teams ? localPlayer()?.team : undefined;
+  const mode = app.modeData && st && app.phase !== "title" && app.phase !== "mode-select"
+    ? shortTeam == null ? app.modeData.label() : T("teamNumber", { n: shortTeam + 1 }) : "";
   const who = platform.signedIn() ? T("accountLine", { name: platform.displayName() || "…", sync: T({ saving: "syncSaving", synced: "syncSynced", offline: "syncOffline" }[platform.syncState()]) }) : "";
   const clock = !L0.narrow ? app.clock : "";
   const btnH = L0.short ? 36 : 44;
@@ -260,9 +262,25 @@ function hud(L0: Layout, pf: Box): void {
           } }),
         }) && fresh()) later(click(pauseGame));
       }, { spacing: gap, align: "center" });
+      if (app.phase === "active" && localPlayer() && !localPlayer()!.alive && !st.picking) {
+        ui.row("out-row", () => {
+          ui.row("out-banner", () => ui.style(__l10nStyle("danger-text")).id("out-text").label(T("spectating")), { style: "danger" });
+          if (!app.hosted && app.modeData?.mode !== "learn") button({ id: "btn-out-retry", text: T("retry"), style: "btn-primary", act: restartRound });
+        }, { width: objW + gap + pauseW, justify: "center", spacing: 8, align: "center" });
+      }
+      if (claimPop.until > nowMs() && app.phase === "active") {
+        ui.row("pop-row", () => {
+          ui.row("pop-banner", () => ui.style(__l10nStyle("objective-text")).id("pop-text").label("+" + claimPop.n), { style: "objective" });
+        }, { width: objW + gap + pauseW, justify: "center" });
+      }
+      if (st.picking && app.phase === "active") {
+        ui.row("pick-row", () => {
+          ui.row("pick-banner", () => ui.style(__l10nStyle("danger-text")).id("pick-text").label(T("pickStartHint")), { style: "danger" });
+        }, { width: objW + gap + pauseW, justify: "center" });
+      }
       if (app.exposed && app.phase === "active") {
         ui.row("danger-row", () => {
-          ui.row("danger-banner", () => ui.style(__l10nStyle("danger-text")).id("danger-text").label(T("danger")), { style: "danger" });
+          ui.row("danger-banner", () => ui.style(__l10nStyle("danger-text")).id("danger-text").label(T("danger") + homeHint()), { style: "danger" });
         }, { width: objW + gap + pauseW, justify: "center" });
       }
     }, { spacing: 6.4, align: "center" });
@@ -270,6 +288,7 @@ function hud(L0: Layout, pf: Box): void {
   // #hud-actions: Undo (Practice) · Camera, centred at the bottom
   const acts: Btn[] = [];
   if (md.mode === "practice") acts.push({ id: "btn-undo", text: T("undo"), act: undo });
+  if (canCall()) acts.push({ id: "btn-call", text: T("callRound"), act: callRound });
   acts.push({ id: "btn-camera", text: T("camera"), act: cameraReset });
   const actsW = acts.reduce((a, b) => a + btnWidth(b), 0) + gap * (acts.length - 1);
   ui.place("hud-actions", { anchor: "top-start", x: pf.x + (pf.w - actsW) / 2, y: pf.y + pf.h - 12 - 44 }, () => {
@@ -455,6 +474,11 @@ function resultsPanel(w: number): void {
   const st = r.state;
   para(resultsHeadline(r), w, "h2", "results-h");
   para(T("endedBy", { reason: L.endReason(st.reason), tick: st.tick, max: st.maxTicks }), w, "muted", "results-reason");
+  const myOut = st.eliminatedOrder.find((e) => e.playerId === r.localId);
+  if (myOut) {
+    const killer = st.players.find((p) => p.id === myOut.by);
+    para(killer ? T("diedCut", { name: L.playerName(killer) }) : T("diedOut"), w, "muted", "results-cause");
+  }
   const local = st.players.find((p) => p.id === r.localId);
   if (local) {
     para(T("scoreBreakdown"), w, "h3", "results-breakdown-h");
@@ -463,6 +487,13 @@ function resultsPanel(w: number): void {
     scoreLine("score-total", T("total"), "", String(local.area + local.eliminations * 50), w);
   }
   para(T("standings"), w, "h3", "results-standings-h");
+  if (st.teams) {
+    const total = [0, 0];
+    for (const p of st.players) if (p.team != null) total[p.team] += p.area + p.eliminations * 50;
+    const winner = st.players.find((p) => p.id === st.winner)?.team;
+    const first = winner ?? (total[0]! >= total[1]! ? 0 : 1);
+    for (const i of [first, 1 - first]) scoreLine(`team-standing-${i}`, T("teamNumber", { n: i + 1 }), "", String(total[i]), w);
+  }
   r.rank.forEach((i, k) => {
     const p = st.players[i];
     if (!p) return;
@@ -477,7 +508,7 @@ function resultsPanel(w: number): void {
   if (lb) para(lb, w, "muted", "results-lb");
   const list: Btn[] = r.hosted ? [] : [
     { id: "btn-retry", text: T("retry"), style: "btn-primary", act: restartRound },
-    { id: "btn-results-next", text: T("next"), act: nextRound },
+    ...(wonRound(st, r.localId) ? [{ id: "btn-results-next", text: T("next"), act: nextRound }] : []),
   ];
   list.push({ id: "btn-results-home", text: T("home"), act: goHome });
   if (r.hosted) list.push({ id: "btn-results-hosted", text: T("hostedPlay"), act: () => { goHome(); openHosted(); } });
@@ -549,6 +580,14 @@ function hostedPanel(w: number): void {
         { id: "btn-hosted-quickjoin", text: T("quickJoin"), style: "btn-primary", act: () => void hostedJoin(false), disabled: !!H?.busy },
         { id: "btn-hosted-create", text: T("createRoom"), act: () => void hostedJoin(true), disabled: !!H?.busy },
       ], w);
+      flow("hosted-options-row", [
+        { id: "btn-hosted-size", text: T("hostBoard", { size: T("size" + app.hostSize[0]!.toUpperCase() + app.hostSize.slice(1)) }), act: cycleHostSize },
+        { id: "btn-hosted-friends", text: T(app.hostFriends ? "hostFriendsOn" : "hostFriendsOff"), act: toggleHostFriends },
+      ], w);
+      flow("hosted-team-row", [
+        { id: "btn-hosted-join-teams", text: T("joinTeams"), act: () => void hostedJoin(false, true), disabled: !!H?.busy },
+        { id: "btn-hosted-create-teams", text: T("createTeams"), act: () => void hostedJoin(true, true), disabled: !!H?.busy },
+      ], w);
     } else {
       const list: Btn[] = [];
       if (H!.lobby!.host) list.push({ id: "btn-hosted-start", text: T("startRound"), style: "btn-primary", act: hostedStart, disabled: H!.lobby!.starting });
@@ -558,7 +597,10 @@ function hostedPanel(w: number): void {
     para(T("hostedInfo"), w, "muted", "hosted-info");
   } else para(T("hostedOffline"), w, "muted", "hosted-offline");
   const roster = rosterNames();
-  roster.forEach((e, i) => para(e.you ? T("youSuffix", { name: e.name }) : e.name, w, "text", `roster-${i}`));
+  roster.forEach((e, i) => {
+    const name = e.you ? T("youSuffix", { name: e.name }) : e.name;
+    para(e.team == null ? name : `${T("teamNumber", { n: e.team + 1 })} · ${name}`, w, "text", `roster-${i}`);
+  });
   flow("hosted-back", [{ id: "btn-hosted-back", text: T("back"), act: goHome }], w);
 }
 function expiredPanel(w: number): void {

@@ -1,0 +1,58 @@
+# viewport 1440x900@1
+until 600 Territory Trail
+frames 60
+click =Choose a mode
+until 300 Constrained goals
+click Challenge. Constrained goals
+until 300 Constrained goals. Ranked: no.
+click Duel. Pick your start
+until 300 Tap a free spot for your start
+click 40% 40%
+frames 10
+save d0
+key ArrowRight 1
+frames 4
+save d1
+frames 6
+save d2
+key ArrowDown 1
+frames 6
+save d3
+frames 10
+save d4
+key ArrowLeft 1
+frames 10
+save d5
+frames 10
+save d6
+key ArrowUp 1
+frames 10
+save d7
+frames 20
+save d8
+frames 200
+save d9
+key Escape 1
+until 300 =Paused
+click =Leave round
+until 300 New here?
+click =Choose a mode
+until 300 Constrained goals
+click Challenge. Constrained goals
+until 300 Constrained goals. Ranked: no.
+click Hunter. Eliminate
+frames 150
+save h0
+key KeyD 1
+frames 15
+save h1
+key KeyS 1
+frames 15
+key KeyA 1
+frames 15
+save h2
+key KeyW 1
+frames 15
+save h3
+frames 400
+save h4

@@ -9,13 +9,13 @@
 //
 // It runs two kinds of session:
 //
-// 1. Hosted rounds (room-bound sessions). A hosted room is a realtime room of
-//    one team of four seats; when its host starts it the platform fills the
+// 1. Hosted rounds (room-bound sessions). A hosted room has four solo seats
+//    or two teams of two. When its host starts it the platform fills the
 //    empty seats with AI participants and creates a session bound to it, and
 //    calls createSession with `ctx.room` (the frozen roster, team then slot)
 //    and `ctx.presence`. This script owns the whole round, as the browser
 //    build's room host (the first seat's browser) did, but no client is
-//    trusted: the 30×30 board (1000 ticks, area goal 120) runs on the
+//    trusted: the 30×30 board (1000 ticks, solo area goal 120, team 240) runs on the
 //    session's 8 Hz tick — one rules step per 125 ms of `ctx.now`, at most
 //    four when ticks arrive late — every seat steers only from its own
 //    player's latest realtime input (`ctx.inputs[i].from`, never a seat
@@ -34,7 +34,7 @@
 //      command { type: 'forfeit' }   the sender leaves the round (Leave round)
 //    Script → clients (`broadcast`):
 //      { type: 'table', seats: [{ id, name, ai, userId }], width, height,
-//        maxTicks, areaGoal }                                     on sync
+//        maxTicks, areaGoal } (team rooms also include color IDs) on sync
 //      { type: 'snap', k: tick, ph: 'waiting' | 'countdown' | 'active' |
 //        'ended', cd: countdown ms left, c: owner per cell (digits, 0 empty),
 //        t: trail owner per cell, p: [[x, y, dir, alive, area, eliminations,

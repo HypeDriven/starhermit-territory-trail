@@ -1,0 +1,43 @@
+# viewport 390x844@1
+until 600 Territory Trail
+frames 60
+touch =Choose a mode
+until 300 40 authored stages
+frames 10
+touch Journey. 40 authored stages
+until 300 Authored progression
+frames 10
+touch 1.
+frames 200
+save tt-p3-start
+touch =Move up
+frames 37
+touch =Move left
+frames 37
+touch =Move down
+frames 37
+touch =Move right
+frames 22
+frames 25
+save tt-p3-loop1
+touch =Move up
+frames 52
+save tt-p3-l2s0
+touch =Move left
+frames 52
+save tt-p3-l2s1
+touch =Move down
+frames 52
+save tt-p3-l2s2
+frames 40
+save tt-p3-win
+touch =Retry
+frames 200
+save tt-p3-retry
+touch =Move up
+frames 60
+touch =Move left
+frames 1500
+save tt-p3-lose1
+frames 1500
+save tt-p3-lose2

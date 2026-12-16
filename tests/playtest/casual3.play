@@ -1,0 +1,58 @@
+# viewport 1280x800@1
+until 600 Territory Trail
+frames 60
+click =Play
+frames 150
+key ArrowRight 1
+frames 45
+key ArrowDown 1
+frames 45
+key ArrowLeft 1
+frames 45
+key ArrowUp 1
+frames 40
+key ArrowRight 1
+frames 60
+key ArrowDown 1
+frames 60
+key ArrowLeft 1
+frames 60
+key ArrowUp 1
+frames 40
+key ArrowRight 1
+frames 75
+key ArrowDown 1
+frames 75
+key ArrowLeft 1
+frames 75
+key ArrowUp 1
+frames 40
+until 300 Victory
+click =Next
+frames 150
+save e-stage2
+key ArrowRight 1
+frames 45
+key ArrowDown 1
+frames 45
+key ArrowLeft 1
+frames 45
+key ArrowUp 1
+frames 40
+save f-stage2loop
+key Escape 1
+until 300 =Paused
+click =Leave round
+until 300 Leave home
+click Daily Challenge
+frames 150
+save g-daily
+key ArrowRight 1
+frames 45
+key ArrowDown 1
+frames 45
+key ArrowLeft 1
+frames 45
+key ArrowUp 1
+frames 40
+save h-dailyloop

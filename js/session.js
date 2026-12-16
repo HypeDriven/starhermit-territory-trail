@@ -2,7 +2,7 @@
 
 // Session: owns the fixed-step simulation loop, command queue, snapshots,
 // undo (practice), replay envelope, and hosted reconnect glue.
-import { createGame, initHash, step, applyCommand, serialize, deserialize, makeEnvelope, replay, hashState, PHASE } from './rules.js';
+import { beginRound, createGame, initHash, step, applyCommand, serialize, deserialize, makeEnvelope, replay, hashState, PHASE } from './rules.js';
 
 export const TICK_RATE = 8; // simulation ticks per second (fixed step)
 export const TICK_MS = 1000 / TICK_RATE;
@@ -30,6 +30,7 @@ export class Session {
 
   sendDirection(dir) {
     if (this.state.phase !== PHASE.ACTIVE) return { ok: false, reason: 'game-ended' };
+    if (this.state.picking) beginRound(this.state); // the first steer starts the clock
     const cmd = {
       cmdId: this.localPlayerId + '-' + (++this.commandCounter),
       playerId: this.localPlayerId,
@@ -39,6 +40,18 @@ export class Session {
     if (res.ok) this.events.push({ kind: 'input', dir: dir });
     else this.events.push({ kind: 'invalid', reason: res.reason });
     return res;
+  }
+
+  /** Picking phase: moves the local start to a tapped cell. */
+  pickStart(x, y) {
+    return applyCommand(this.state, { cmdId: this.localPlayerId + '-p' + (++this.commandCounter), playerId: this.localPlayerId, type: 'start', x, y, tick: this.state.tick });
+  }
+
+  /** Calls the round (land-weighted vote; bots follow the caller). */
+  callRound() {
+    const st = this.state;
+    for (const p of st.players) if (p.isBot) applyCommand(st, { cmdId: p.id + '-c' + (++this.commandCounter), playerId: p.id, type: 'call', tick: st.tick });
+    return applyCommand(st, { cmdId: this.localPlayerId + '-c' + (++this.commandCounter), playerId: this.localPlayerId, type: 'call', tick: st.tick });
   }
 
   snapshot() {

@@ -1,0 +1,87 @@
+# viewport 1280x800@1
+until 600 Territory Trail
+frames 60
+save a-title
+click =Play
+frames 90
+save b-start
+key ArrowUp 1
+frames 14
+key ArrowRight 1
+frames 14
+key ArrowDown 1
+frames 14
+key ArrowLeft 1
+frames 30
+save c-loop1
+key ArrowUp 1
+frames 14
+key ArrowRight 1
+frames 14
+key ArrowDown 1
+frames 14
+key ArrowLeft 1
+frames 30
+save c-loop2
+key ArrowUp 1
+frames 14
+key ArrowRight 1
+frames 14
+key ArrowDown 1
+frames 14
+key ArrowLeft 1
+frames 30
+save c-loop3
+key ArrowUp 1
+frames 14
+key ArrowRight 1
+frames 14
+key ArrowDown 1
+frames 14
+key ArrowLeft 1
+frames 30
+save c-loop4
+key ArrowUp 1
+frames 14
+key ArrowRight 1
+frames 14
+key ArrowDown 1
+frames 14
+key ArrowLeft 1
+frames 30
+save c-loop5
+key ArrowUp 1
+frames 14
+key ArrowRight 1
+frames 14
+key ArrowDown 1
+frames 14
+key ArrowLeft 1
+frames 30
+save c-loop6
+key ArrowUp 1
+frames 14
+key ArrowRight 1
+frames 14
+key ArrowDown 1
+frames 14
+key ArrowLeft 1
+frames 30
+save c-loop7
+key ArrowUp 1
+frames 14
+key ArrowRight 1
+frames 14
+key ArrowDown 1
+frames 14
+key ArrowLeft 1
+frames 30
+save c-loop8
+key ArrowLeft 1
+frames 200
+save d-wall
+key ArrowUp 1
+frames 200
+save e-wall2
+frames 1200
+save f-late

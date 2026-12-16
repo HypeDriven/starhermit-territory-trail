@@ -1,0 +1,72 @@
+# viewport 1440x900@1
+until 600 Territory Trail
+frames 60
+click =Choose a mode
+until 300 Unranked, undo allowed
+click Practice. Unranked, undo allowed
+until 300 Unranked practice with undo
+click Steady. 2 rivals
+until 300 Practice (Steady)
+frames 150
+key ArrowRight 1
+frames 35
+key ArrowDown 1
+frames 28
+key ArrowLeft 1
+frames 42
+key ArrowUp 1
+frames 53
+save tt-d4-prac1
+key ArrowRight 1
+frames 49
+key ArrowDown 1
+frames 42
+key ArrowLeft 1
+frames 56
+key ArrowUp 1
+frames 67
+save tt-d4-prac2
+key ArrowRight 1
+frames 63
+key ArrowDown 1
+frames 56
+key ArrowLeft 1
+frames 70
+key ArrowUp 1
+frames 81
+save tt-d4-prac4
+key Escape 1
+until 300 =Paused
+click =Leave round
+click =Choose a mode
+until 300 Constrained goals
+click Challenge. Constrained goals
+until 300 Constrained goals. Ranked: no.
+click Duel. Pick your start
+until 300 Tap a free spot for your start
+save tt-d4-duelpick
+click 47% 72%
+frames 30
+save tt-d4-picked
+key ArrowDown 1
+frames 28
+key ArrowRight 1
+frames 35
+key ArrowUp 1
+frames 35
+key ArrowLeft 1
+frames 60
+save tt-d4-duel1
+key ArrowDown 1
+frames 42
+key ArrowRight 1
+frames 49
+key ArrowUp 1
+frames 49
+key ArrowLeft 1
+frames 74
+save tt-d4-duel2
+key Escape 1
+until 300 =Paused
+click =Leave round
+until 300 New here?

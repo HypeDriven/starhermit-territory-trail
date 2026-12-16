@@ -51,7 +51,7 @@ test('content names resolve in the tables', () => {
   assert.equal(en.lesson2Title, 'Claim land');
   assert.ok(en.lesson4Text.startsWith('Cross'));
   assert.deepEqual(PRACTICE_DIFFICULTIES.map((d) => en['diff' + d.id[0].toUpperCase() + d.id.slice(1)]), ['Calm', 'Steady', 'Fierce']);
-  assert.deepEqual(CHALLENGES.map((c) => { const k = c.id.replace('challenge-', ''); return en['ch' + k[0].toUpperCase() + k.slice(1)]; }), ['Sprinter', 'Landgrab', 'Hunter']);
+  assert.deepEqual(CHALLENGES.map((c) => { const k = c.id.replace('challenge-', ''); return en['ch' + k[0].toUpperCase() + k.slice(1)]; }), ['Sprinter', 'Landgrab', 'Hunter', 'Duel']);
   assert.equal(en.chHunterGoal, 'Eliminate every rival before the clock runs out.');
 });
 test('non-English locales are translated', () => {

@@ -99,7 +99,7 @@ const cap = (s: string): string => s.charAt(0).toUpperCase() + s.slice(1);
 const LESSON_IDS = ["lesson-move", "lesson-claim", "lesson-danger", "lesson-cut"];
 const lessonIndex = (l: Lesson): number => Math.max(0, LESSON_IDS.indexOf(l.id));
 const challengeKey = (c: Challenge): string => "ch" + cap(c.id.replace("challenge-", ""));
-const REASONS: Record<string, string> = { elimination: "reasonElimination", "area-goal": "reasonAreaGoal", time: "reasonTime", "lesson-complete": "reasonLessonComplete", abandoned: "reasonAbandoned" };
+const REASONS: Record<string, string> = { elimination: "reasonElimination", "area-goal": "reasonAreaGoal", sweep: "reasonAreaGoal", called: "reasonCalled", time: "reasonTime", "lesson-complete": "reasonLessonComplete", abandoned: "reasonAbandoned" };
 const REJECTS: Record<string, string> = { "illegal-direction": "rejIllegal", "player-eliminated": "rejEliminated", "game-ended": "rejEnded" };
 export const L = {
   stageName: (s: Stage): string => T("stage" + s.index),

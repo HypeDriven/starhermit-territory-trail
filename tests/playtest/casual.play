@@ -1,0 +1,19 @@
+# viewport 1280x800@1
+until 600 Territory Trail
+frames 60
+click =Play
+frames 120
+key ArrowUp 1
+frames 15
+save f-a
+key ArrowLeft 1
+frames 30
+save f-b
+key ArrowDown 1
+frames 15
+save f-c
+key ArrowRight 1
+frames 40
+save f-d
+frames 30
+save f-e

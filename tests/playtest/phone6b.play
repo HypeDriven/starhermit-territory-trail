@@ -1,0 +1,23 @@
+# viewport 390x844@1
+until 600 Territory Trail
+frames 60
+touch =Choose a mode
+until 300 40 authored stages
+frames 10
+touch Journey. 40 authored stages
+until 300 Authored progression
+frames 10
+touch 3.
+frames 200
+save p6-s3start
+key ArrowUp 1
+frames 60
+key ArrowLeft 1
+frames 60
+save p6-s3a
+frames 400
+save p6-s3b
+frames 600
+save p6-s3c
+frames 900
+save p6-s3d

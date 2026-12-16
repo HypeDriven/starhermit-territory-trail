@@ -1,0 +1,21 @@
+# viewport 1024x768@1
+until 600 Territory Trail
+frames 60
+save a-title
+click Daily Challenge
+frames 150
+save b-daily
+key ArrowRight 1
+frames 45
+key ArrowDown 1
+frames 45
+key ArrowLeft 1
+frames 45
+key ArrowUp 1
+frames 40
+save c-loop
+key ArrowRight 1
+frames 600
+save d-out
+frames 600
+save e-late

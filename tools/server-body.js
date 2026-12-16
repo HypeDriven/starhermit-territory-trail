@@ -5,7 +5,7 @@ var BOARDS = {
 // BOARDS:END
 
 /** The browser build's hosted board (js/net.js BOARD, ROOM_SEATS). */
-var HOSTED = { seats: 4, width: 30, height: 30, maxTicks: 1000, areaGoal: 120 };
+var HOSTED = { seats: 4, width: 30, height: 30, maxTicks: 1000, areaGoal: 120, rocks: 6 };
 var TICK_MS = 125;          // 8 ticks a second (js/session.js TICK_RATE)
 var MAX_STEPS = 4;          // late platform ticks catch up at most this many rules steps
 var WAIT_MS = 15000;        // longest wait for every human's socket
@@ -25,7 +25,7 @@ function validScore(board, v) {
 // ---------------------------------------------------------------- hosted rounds
 
 /** Seats in roster order (team, then slot); seats nobody holds are AI. */
-function seatsFromRoom(ctx) {
+function seatsFromRoom(ctx, teams) {
   var roster = ((ctx.room && ctx.room.roster) || []).slice();
   roster.sort(function (a, b) { return ((a.team || 0) - (b.team || 0)) || ((a.slot || 0) - (b.slot || 0)); });
   var seats = [];
@@ -34,17 +34,27 @@ function seatsFromRoom(ctx) {
     var r = roster[i];
     var isAi = !!r.ai || !r.userId;
     if (isAi) ai++;
-    seats.push({ userId: isAi ? null : String(r.userId), name: isAi ? 'Rival ' + ai : String(r.displayName || r.name || 'Player').slice(0, 24), ai: isAi });
+    var seat = { userId: isAi ? null : String(r.userId), name: isAi ? 'Rival ' + ai : String(r.displayName || r.name || 'Player').slice(0, 24), ai: isAi };
+    if (teams) seat.team = r.team === 1 ? 1 : 0;
+    seats.push(seat);
   }
-  while (seats.length < HOSTED.seats) { ai++; seats.push({ userId: null, name: 'Rival ' + ai, ai: true }); }
+  while (seats.length < HOSTED.seats) {
+    ai++;
+    var filler = { userId: null, name: 'Rival ' + ai, ai: true };
+    if (teams) filler.team = seats.filter(function (s) { return s.team === 0; }).length < 2 ? 0 : 1;
+    seats.push(filler);
+  }
+  if (teams) seats.sort(function (a, b) { return a.team - b.team; });
   return seats;
 }
 
 function newRound(ctx) {
   var seed = (Math.floor((ctx.random || 0) * 2147483646) + 1) >>> 0;
-  var seats = seatsFromRoom(ctx);
-  var players = seats.map(function (s, i) { return { id: 's' + i, name: s.name, isBot: s.ai }; });
-  var state = Rules.createGame({ seed: seed, width: HOSTED.width, height: HOSTED.height, maxTicks: HOSTED.maxTicks, areaGoal: HOSTED.areaGoal, players: players });
+  var teams = !!(ctx.room.metadata && ctx.room.metadata.mode === 'teams');
+  var seats = seatsFromRoom(ctx, teams);
+  var players = seats.map(function (s, i) { return { id: 's' + i, name: s.name, isBot: s.ai, team: s.team }; });
+  var side = { small: 22, medium: HOSTED.width, large: 38 }[ctx.room.metadata && ctx.room.metadata.size] || HOSTED.width;
+  var state = Rules.createGame({ seed: seed, width: side, height: side, maxTicks: HOSTED.maxTicks, areaGoal: Math.round((teams ? HOSTED.areaGoal * 2 : HOSTED.areaGoal) * side * side / (HOSTED.width * HOSTED.height)), players: players, teams: teams, respawn: teams, rocks: Math.round(HOSTED.rocks * side * side / (HOSTED.width * HOSTED.height)) });
   Rules.initHash(state);
   return {
     kind: 'round',
@@ -69,10 +79,17 @@ function seatOf(ss, userId) {
 
 function tableMsg(ss) {
   var st = ss.state;
-  return {
+  var table = {
     type: 'table', width: st.width, height: st.height, maxTicks: st.maxTicks, areaGoal: st.areaGoal,
-    seats: ss.seats.map(function (s, i) { return { id: 's' + i, name: s.name, ai: s.ai, userId: s.userId }; })
+    seats: ss.seats.map(function (s, i) {
+      var seat = { id: 's' + i, name: s.name, ai: s.ai, userId: s.userId };
+      if (st.teams) seat.team = s.team;
+      return seat;
+    })
   };
+  if (st.teams) table.teams = true;
+  if (st.rocks) table.rocks = st.rocks.join('');
+  return table;
 }
 
 function snapMsg(ss, now, events) {
@@ -99,10 +116,7 @@ function removeSeat(ss, i, reason, events) {
   var st = ss.state;
   var p = st.players[i];
   if (!p || !p.alive || st.phase !== Rules.PHASE.ACTIVE) return;
-  p.alive = false;
-  for (var c = 0; c < p.trail.length; c++) st.trailOf[p.trail[c]] = 0;
-  p.trail = [];
-  st.eliminatedOrder.push({ playerId: p.id, by: null, reason: reason, tick: st.tick });
+  Rules.eliminate(st, i, -1, reason);
   events.push({ k: 'out', i: i, by: -1 });
 }
 
@@ -112,7 +126,7 @@ function abandon(st) {
   st.phase = Rules.PHASE.ENDED;
   st.reason = 'abandoned';
   var rank = Rules.rankPlayers(st);
-  st.winner = rank.length ? st.players[rank[0]].id : null;
+  st.winner = !st.teams && rank.length ? st.players[rank[0]].id : null;
 }
 
 /** The end of the round: the `over` broadcast and the platform's result. */
@@ -139,6 +153,7 @@ function finish(ss, ret) {
       return { seat: i, userId: ss.seats[i].userId, name: p.name, score: p.area + p.eliminations * 50 };
     })
   };
+  if (st.teams) ret.result.winningTeam = w >= 0 ? st.players[w].team : null;
 }
 
 /** Keeps the rules' command log to the validation window (its ids are unique per tick, so only the last ticks are kept). */
@@ -227,6 +242,15 @@ function roundMessage(ctx) {
     var out = [{ to: [from], data: tableMsg(ss) }, { to: [from], data: snapMsg(ss, ctx.now, []) }];
     if (ss.over) out.push({ to: [from], data: overMsg(ss) });
     return { ok: true, broadcast: out };
+  }
+  if (data.type === 'call') {
+    var cs = ss.state, ci = seatOf(ss, from);
+    if (ci < 0 || ss.over) return { ok: false, error: 'Not seated' };
+    var res = Rules.applyCommand(cs, { cmdId: 'c' + ci + '-' + (++ss.inputSeq), playerId: cs.players[ci].id, type: 'call', tick: cs.tick });
+    if (!res.ok) return { ok: false, error: 'Cannot call yet' };
+    var cret = { ok: true, broadcast: [{ to: 'all', data: snapMsg(ss, ctx.now, []) }], sessionState: ss };
+    if (cs.phase === Rules.PHASE.ENDED) finish(ss, cret);
+    return cret;
   }
   if (data.type === 'forfeit') {
     var seat = seatOf(ss, from);

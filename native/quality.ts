@@ -5,8 +5,8 @@
 // tier by the level's particle budget (at most 2×). The runtime owns the rest
 // of what the old Graphics panel did: Auto and the level choice, render scale
 // and the pixel-ratio cap, adaptive resolution, the frame-rate limit and
-// readout. The old panel's per-effect overrides are not offered (Options
-// choose a level).
+// readout. StarHermit 1.56 also applies the device's Custom effect limits
+// to these scene requests.
 import { levelSettings, type GraphicsLevel, type LevelSettings, type QualityTier } from "starhermit:engine";
 import type { AntialiasMode } from "starhermit:scene";
 

@@ -1,0 +1,29 @@
+# The Duel challenge on a desktop window: the rock-strewn board, the start pick
+# (a click on a free spot moves the 3x3 start and the banner explains it), the
+# first steer that starts the clock, and the round left from the pause menu.
+# viewport 1280x800@1
+until 600 Territory Trail
+frames 60
+click =Choose a mode
+until 300 Constrained goals
+frames 10
+click Challenge. Constrained goals
+until 300 Constrained goals. Ranked: no.
+frames 10
+click Duel. Pick your start
+until 300 Tap a free spot for your start
+frames 30
+save tt-duel-pick
+click 47% 72%
+frames 30
+save tt-duel-picked
+key ArrowDown 1
+frames 30
+key ArrowRight 1
+frames 24
+save tt-duel-running
+key Escape 1
+until 300 =Paused
+frames 10
+click =Leave round
+until 300 New here?

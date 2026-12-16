@@ -24,9 +24,9 @@ const ROSTER = [
   { userId: null, name: 'Rafa', team: 0, slot: 2, ai: true },
   { userId: null, name: 'Mia', team: 0, slot: 3, ai: true },
 ];
-function round(roster = ROSTER) {
+function round(roster = ROSTER, metadata = {}) {
   const g = load();
-  const room = { roomId: 'r1', metadata: {}, roster };
+  const room = { roomId: 'r1', metadata, roster };
   let now = 1_000_000;
   let ss = g.createSession({ now, random: 0.37, sessionId: 's', players: [], room }).sessionState;
   const online = Object.fromEntries(roster.filter((r) => r.userId).map((r) => [r.userId, { online: true, left: false }]));
@@ -48,6 +48,24 @@ function round(roster = ROSTER) {
   return api;
 }
 const snapOf = (r) => (r.broadcast || []).map((b) => b.data).find((d) => d.type === 'snap');
+
+test('hosted teams inherit roster colors and end with the surviving team', () => {
+  const R = round([
+    { userId: 'alice', team: 0, slot: 0 }, { userId: 'bob', team: 1, slot: 0 },
+  ], { mode: 'teams' });
+  const table = R.send('bob', { type: 'sync' }).broadcast[0].data;
+  assert.equal(table.teams, true);
+  assert.equal(table.areaGoal, 240);
+  assert.deepEqual(plain(table.seats.map((s) => [s.userId, s.team])), [['alice', 0], [null, 0], ['bob', 1], [null, 1]]);
+  for (let i = 0; i < 30; i++) R.tick();
+  R.send('bob', { type: 'forfeit' });
+  R.ss.state.players[3].alive = false; // the last of the other team is out (no respawn pending)
+  const end = R.tick();
+  assert.equal(end.result.kind, 'win');
+  assert.equal(end.result.winningTeam, 0);
+  assert.equal(end.result.reason, 'elimination');
+  assert.equal(R.ss.state.players.filter((p) => p.alive).length, 2);
+});
 
 test('server.js is built from js/rules.js and tools/server-*.js', () => {
   execFileSync(process.execPath, [new URL('../tools/build-server.mjs', import.meta.url).pathname, '--check'], { stdio: 'pipe' });

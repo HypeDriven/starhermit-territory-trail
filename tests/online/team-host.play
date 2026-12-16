@@ -1,0 +1,33 @@
+# Create and start a 2v2 color room on the local platform.
+# The guest joins the same shape; the referee fills the two vacant seats.
+# Verify the shared-color objective and authoritative result.
+# viewport 1280x720@1
+until 900 =Hosted Play
+frames 30
+click =Hosted Play
+until 300 =Create team room
+frames 10
+click =Create team room
+until 600 =Start round
+frames 10
+save teams-host-room
+until 3000 2 in lobby
+frames 20
+save teams-host-lobby
+click =Start round
+until 1200 Work with your teammate
+frames 420
+save teams-host-play
+repeat 20000 until Result recorded by the StarHermit server
+  key ArrowUp 1
+  frames 12
+  key ArrowLeft 1
+  frames 12
+  key ArrowDown 1
+  frames 12
+  key ArrowRight 1
+  frames 12
+end
+frames 30
+save teams-host-results
+expect Standings

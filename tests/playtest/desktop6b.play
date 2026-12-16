@@ -1,0 +1,29 @@
+# viewport 1440x900@1
+until 600 Territory Trail
+frames 60
+click =Choose a mode
+until 300 Constrained goals
+frames 10
+click Challenge. Constrained goals
+until 300 Constrained goals. Ranked: no.
+frames 10
+click Duel. Pick your start
+until 300 Tap a free spot for your start
+click 47% 72%
+frames 30
+key ArrowDown 1
+frames 30
+key ArrowRight 1
+frames 40
+save tt-d6b-a
+key ArrowUp 1
+frames 40
+key ArrowLeft 1
+frames 40
+save tt-d6b-b
+frames 600
+save tt-d6b-c
+frames 1500
+save tt-d6b-d
+frames 2500
+save tt-d6b-end

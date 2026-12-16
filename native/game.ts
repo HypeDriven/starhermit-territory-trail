@@ -14,14 +14,17 @@ export type Dir = "up" | "down" | "left" | "right";
 export interface Player {
   id: string; name: string; isBot: boolean; x: number; y: number; dir: Dir | null; pendingDir: Dir | null; alive: boolean;
   trail: number[]; area: number; eliminations: number; invalidActions: number; outside: boolean;
+  team?: number;
 }
 export interface State {
   version: number; seed: number; width: number; height: number; maxTicks: number; areaGoal: number; tick: number;
   phase: "active" | "ended"; reason: string | null; winner: string | null; cells: number[]; trailOf: number[]; players: Player[];
+  rocks?: number[]; picking?: boolean; calls?: string[];
   commands: unknown[]; hashes: unknown[]; eliminatedOrder: { playerId: string; by: string | null; reason: string; tick: number }[];
+  teams?: boolean;
 }
 export interface PlayerDef { id: string; name: string; isBot: boolean }
-export interface Config { seed: number; width: number; height: number; maxTicks: number; areaGoal: number; bots?: number }
+export interface Config { seed: number; width: number; height: number; maxTicks: number; areaGoal: number; bots?: number; rocks?: number; pickStart?: boolean }
 export interface Theme {
   id: string; name: string; background: string; grid: string; gridLine: string; empty: string; players: string[]; trailGlow: string; ambience: string;
 }
@@ -37,6 +40,7 @@ export interface Session {
   events: SessionEvent[]; undoStack: string[];
   onEnd: ((s: State) => void) | null; onSnapshot: ((s: unknown) => void) | null;
   localPlayerIndex(): number; sendDirection(dir: Dir): { ok: boolean; reason?: string };
+  pickStart(x: number, y: number): { ok: boolean; reason?: string }; callRound(): { ok: boolean; reason?: string };
   undo(): boolean; tickFrame(nowMs: number): void; start(): void; pause(): void; resume(): void; stop(): void;
   envelope(): unknown;
 }
@@ -50,6 +54,8 @@ export interface Options { palette: "default" | "deuteranopia" | "protanopia" | 
 interface RulesApi {
   PHASE: { ACTIVE: "active"; ENDED: "ended" }; DIRS: Record<Dir, { x: number; y: number }>;
   createGame(o: Config & { players: PlayerDef[] }): State; initHash(s: State): string; step(s: State): State;
+  callAllowed(s: State): boolean;
+  shareOwners(s: State): { id: string; team: number | undefined; cells: number; percent: number }[];
   rankPlayers(s: State): number[]; legalDirections(s: State, i: number): Dir[];
   dailySeed(d: Date): { key: number; seed: number; day: string };
 }

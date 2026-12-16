@@ -5,7 +5,7 @@
 import {
   createGame, initHash, step, applyCommand, validateCommand, legalDirections,
   serialize, deserialize, hashState, makeEnvelope, replay, rankPlayers, scoreOf,
-  dailySeed, mulberry32, PHASE, RULES_VERSION,
+  dailySeed, mulberry32, shareOwners, PHASE, RULES_VERSION,
 } from '../js/rules.js';
 import { STAGES, LESSONS, CHALLENGES, THEMES, validateAllContent, validateStage, dailyChallenge } from '../js/content.js';
 
@@ -203,6 +203,45 @@ section('content validators');
     'validator rejects defective content');
   const dc = dailyChallenge(new Date(Date.UTC(2026, 0, 1)));
   ok(dc.immutable === true, 'daily content marked immutable');
+}
+
+// ---------------------------------------------------------------- color share and full-map win
+section('color percentage and the full-map win');
+{
+  const total = 20 * 20;
+  const nearlyAll = (players) => {
+    const g = game({ players: players });
+    const p = g.players[0];
+    g.cells.fill(1);
+    for (const o of g.players.slice(1)) o.area = 0;
+    p.area = total - 1;
+    // One hole in the board (X) is covered by the trail; stepping back onto
+    // own land closes the loop and claims it.
+    const x = p.x + 1, y = p.y, c = y * g.width + x;
+    g.cells[c] = 0;
+    g.trailOf[c] = 1;
+    p.trail = [c];
+    p.outside = true;
+    p.dir = 'left';
+    return { g: g, p: p };
+  };
+  let { g, p } = nearlyAll([{ id: 'p1', name: 'A', isBot: false }]);
+  ok(shareOwners(g)[0].percent === 99, 'meter floors 399/400 cells to 99% (' + shareOwners(g)[0].percent + ')');
+  step(g);
+  ok(p.area === total && shareOwners(g)[0].percent === 100, 'closing the last hole shows 100%');
+  ok(g.phase === PHASE.ENDED && g.reason === 'sweep' && g.winner === 'p1', 'owning every cell ends the round as a sweep (' + g.reason + ')');
+
+  ({ g, p } = nearlyAll([{ id: 'p1', name: 'A', isBot: false }, { id: 'p2', name: 'B', isBot: false }]));
+  g.cells[0] = 2; g.players[1].area = 1; p.area = total - 2;
+  g.players[1].x = 0; g.players[1].y = 0;
+  step(g);
+  ok(g.phase === PHASE.ACTIVE, 'a rival still holding a cell keeps the round going');
+
+  ({ g, p } = nearlyAll([{ id: 'p1', name: 'A', isBot: false }, { id: 'p2', name: 'B', isBot: false }]));
+  g.players[1].alive = false;
+  step(g);
+  ok(g.phase === PHASE.ENDED && g.reason === 'sweep', 'a sweep takes priority over last-survivor');
+  ok(deserialize(serialize(g)).reason === 'sweep', 'sweep result survives save and load');
 }
 
 // ---------------------------------------------------------------- golden sessions

@@ -143,6 +143,7 @@ interface Board {
 let board: Board | null = null;
 let lastBuild: { state: State; theme: Theme } | null = null;
 let ownerCache: Int16Array | null = null;
+const rockColor = new Color(0x8a93a6);
 let lastTick = -1;
 const pawnPrev: { x: number; y: number }[] = [];
 const flashes = new Map<number, number>();
@@ -362,7 +363,7 @@ export function buildBoard(state: State, th: Theme): void {
   for (let i = 0; i < n; i++) trails.setColorAt(i, white);
 
   // player pawns: cone + ring (+ glowing beacon when detailed)
-  const colors = state.players.map((_, i) => new Color(th.players[i % th.players.length]!));
+  const colors = state.players.map((p, i) => new Color(th.players[(p.team == null ? i : p.team * 3) % th.players.length]!));
   const cellColors = colors.map((c) => c.clone().multiplyScalar(0.85));
   const pawns: Pawn[] = [];
   pawnPrev.length = 0;
@@ -436,8 +437,13 @@ export function update(state: State, alpha: number, claims: number[] = []): void
       const wasSet = ownerCache[i] !== -2;
       const owner = state.cells[i]!;
       ownerCache[i] = owner;
-      cells.setColorAt(i, owner === 0 ? empty : board.cellColors[owner - 1]!);
-      if (detailed) {
+      const rock = !!(state.rocks && state.rocks[i]);
+      cells.setColorAt(i, rock ? rockColor : owner === 0 ? empty : board.cellColors[owner - 1]!);
+      if (rock) {
+        tmpMat.makeTranslation((i % w) - w / 2 + 0.5, 0.35, ((i / w) | 0) - h / 2 + 0.5);
+        cells.setMatrixAt(i, tmpMat);
+        moved = true;
+      } else if (detailed) {
         // owned land sits a touch proud of the empty plane
         tmpMat.makeTranslation((i % w) - w / 2 + 0.5, owner === 0 ? 0 : 0.05, ((i / w) | 0) - h / 2 + 0.5);
         cells.setMatrixAt(i, tmpMat);
@@ -513,14 +519,20 @@ function spawnClaimFx(state: State, i: number): void {
 let view: Rect = { x: 0, y: 0, width: 1, height: 1 };
 let win = { w: 1, h: 1 };
 let frameKey = "";
+/** Portrait phones zoom in on the local pawn (the board is as wide as the screen, so cells are tiny otherwise). */
+let followIdx = -1, followZoom = 1;
+const followAt = new Vector3(), followTo = new Vector3();
+export function setFollow(i: number): void { followIdx = i; }
 /** render.js fitCamera: the board fitted into the playfield's aspect. */
 function fitCamera(): void {
   if (!board) return;
   const w = board.width, h = board.height;
   const aspect = view.width / Math.max(1, view.height);
-  let halfH = Math.max(w, h) * 0.62 + 3;
+  followZoom = aspect < 0.75 ? 1.4 : 1;
+  let halfH = Math.max(w, h) * 0.56 + 2;
   let halfW = halfH * aspect;
-  if (halfW < w * 0.62 + 3) { halfW = w * 0.62 + 3; halfH = halfW / aspect; }
+  if (halfW < w * 0.55 + 1.5) { halfW = w * 0.55 + 1.5; halfH = halfW / aspect; }
+  halfW /= followZoom; halfH /= followZoom;
   camera.left = -halfW; camera.right = halfW; camera.top = halfH; camera.bottom = -halfH;
   camera.setViewOffset(view.width, view.height, -view.x, -view.y, win.w, win.h);
   camera.updateProjectionMatrix();
@@ -562,7 +574,7 @@ export function applyLook(next: Look): void {
   key.castShadow = next.shadows > 0;
   if (next.shadows > 0) key.shadow.mapSize = next.shadows;
   // high threshold: only beacons, glowing trails and sparks bloom
-  renderer.bloom = next.bloom === null ? null : { strength: 0.5, radius: 0.4, threshold: 0.88, resolution: next.bloom };
+  renderer.bloom = next.bloom === null ? null : { strength: 0.35, radius: 0.4, threshold: 0.88, resolution: next.bloom };
   const full = !!next.ao && next.ao.resolution >= 1; // the engine's "high": full-resolution AO
   renderer.ao = !next.ao ? null : {
     blendIntensity: 0.7, radius: 0.6, distanceExponent: 1.4, thickness: 1.0, scale: 1.0, samples: next.ao.samples,
@@ -641,6 +653,16 @@ export function frame(dt: number, w: number, h: number, rect: Rect): void {
   }
   updateSparks(dt);
   if (motes.visible && moving) updateMotes(t);
+  if (board && !attract && followZoom > 1 && followIdx >= 0 && board.pawns[followIdx]) {
+    // keep the local pawn in view: pan toward it, never past the board's edge
+    const bw = board.width / 2 + 1, bh = board.height / 2 + 1;
+    const limX = Math.max(0, bw - camera.right), limZ = Math.max(0, bh - camera.right * (view.height / Math.max(1, view.width)) * 1.2);
+    const pg = board.pawns[followIdx]!.group.position;
+    followTo.set(Math.max(-limX, Math.min(limX, pg.x)), 0, Math.max(-limZ, Math.min(limZ, pg.z)));
+    followAt.lerp(followTo, Math.min(1, dt * 6));
+    camera.position.set(CAM_POS.x + followAt.x, CAM_POS.y, CAM_POS.z + followAt.z);
+    camera.lookAt(followAt.x, 0, followAt.z);
+  } else if (!attract) { followAt.set(0, 0, 0); camera.position.copy(CAM_POS); camera.lookAt(0, 0, 0); }
   if (attract && look?.animated && moving) {
     const a = Math.sin(t * 0.12) * 0.22;
     const r = Math.hypot(CAM_POS.x, CAM_POS.z);

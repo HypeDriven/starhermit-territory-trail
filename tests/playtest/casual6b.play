@@ -1,0 +1,41 @@
+# viewport 1024x768@1
+until 600 Territory Trail
+frames 30
+click =Play
+frames 100
+key ArrowRight 1
+frames 45
+key ArrowDown 1
+frames 45
+key ArrowLeft 1
+frames 45
+key ArrowUp 1
+frames 40
+key ArrowRight 1
+frames 60
+key ArrowDown 1
+frames 60
+key ArrowLeft 1
+frames 60
+key ArrowUp 1
+frames 40
+until 300 Victory
+click =Next
+frames 120
+save a-s2
+key ArrowRight 1
+frames 200
+save b-s2
+key ArrowDown 1
+frames 200
+save c-s2
+key ArrowLeft 1
+frames 200
+save d-s2
+key ArrowUp 1
+frames 300
+save e-s2
+frames 600
+save f-s2
+frames 900
+save g-s2

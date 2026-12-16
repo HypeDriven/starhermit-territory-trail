@@ -1,0 +1,33 @@
+# viewport 1440x900@1
+until 600 Territory Trail
+frames 60
+click =Choose a mode
+until 300 Unranked, undo allowed
+click Practice. Unranked, undo allowed
+until 300 Unranked practice with undo
+click Steady
+until 300 Practice (Steady)
+frames 60
+save tt-d6a-start
+key ArrowRight 1
+frames 30
+key ArrowDown 1
+frames 30
+key ArrowLeft 1
+frames 30
+key ArrowUp 1
+frames 40
+save tt-d6a-loop1
+key ArrowRight 1
+frames 45
+key ArrowDown 1
+frames 45
+key ArrowLeft 1
+frames 45
+key ArrowUp 1
+frames 50
+save tt-d6a-loop2
+frames 1500
+save tt-d6a-late
+frames 1500
+save tt-d6a-end

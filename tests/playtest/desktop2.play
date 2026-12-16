@@ -1,0 +1,100 @@
+# viewport 1440x900@1
+until 600 Territory Trail
+frames 60
+save p00-title
+click =Choose a mode
+until 300 Unranked, undo allowed
+click Practice. Unranked, undo allowed
+until 300 Unranked practice with undo
+save p01-practice-menu
+click Steady. 2 rivals
+until 300 Practice (Steady)
+frames 150
+save p02-start
+key ArrowUp 1
+frames 50
+key ArrowLeft 1
+frames 50
+save p03-out
+key ArrowDown 1
+frames 50
+key ArrowRight 1
+frames 60
+save p04-claim1
+key ArrowUp 1
+frames 70
+key ArrowRight 1
+frames 70
+save p05-out2
+key ArrowDown 1
+frames 70
+key ArrowLeft 1
+frames 80
+save p06-claim2
+frames 200
+save p07-later
+key Escape 1
+until 300 =Paused
+save p08-paused
+click =Leave round
+until 300 New here?
+click =Choose a mode
+until 300 Constrained goals
+click Challenge. Constrained goals
+until 300 Constrained goals. Ranked: no.
+save c00-menu
+click Duel. Pick your start
+until 300 Tap a free spot for your start
+save c01-pick
+click 40% 40%
+frames 20
+save c02-picked
+key ArrowRight 1
+frames 40
+key ArrowDown 1
+frames 60
+save c03-out
+key ArrowLeft 1
+frames 40
+key ArrowUp 1
+frames 60
+save c04-claim
+key ArrowRight 1
+frames 60
+key ArrowDown 1
+frames 60
+save c05
+key ArrowLeft 1
+frames 60
+key ArrowUp 1
+frames 60
+save c06
+frames 200
+save c07-end
+click =Home
+until 300 New here?
+click =Choose a mode
+until 300 Constrained goals
+click Challenge. Constrained goals
+until 300 Constrained goals. Ranked: no.
+click Hunter. Eliminate
+frames 120
+save h0
+key ArrowRight 1
+frames 50
+key ArrowDown 1
+frames 50
+key ArrowLeft 1
+frames 50
+key ArrowUp 1
+frames 50
+save h1
+key ArrowRight 1
+frames 70
+key ArrowDown 1
+frames 70
+save h2
+frames 600
+save h3
+frames 900
+save h4

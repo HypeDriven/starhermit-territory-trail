@@ -1,0 +1,84 @@
+# viewport 390x844@1
+until 600 Territory Trail
+frames 60
+touch =Choose a mode
+until 300 40 authored stages
+frames 10
+touch Journey. 40 authored stages
+until 300 Authored progression
+frames 10
+touch 1.
+frames 200
+save p6-start
+key ArrowUp 1
+frames 45
+save p6-1a
+key ArrowLeft 1
+frames 45
+key ArrowDown 1
+frames 60
+save p6-1b
+key ArrowRight 1
+frames 45
+frames 40
+save p6-1c
+touch =Next
+frames 200
+save p6-s2start
+key ArrowUp 1
+frames 50
+key ArrowLeft 1
+frames 50
+save p6-s2a
+key ArrowDown 1
+frames 50
+key ArrowRight 1
+frames 44
+save p6-s2b
+frames 60
+save p6-s2c
+key ArrowLeft 1
+frames 35
+key ArrowDown 1
+frames 30
+key ArrowRight 1
+frames 30
+key ArrowUp 1
+frames 40
+save p6-s2d
+frames 40
+save p6-s2e
+touch =Next
+frames 200
+save p6-s3start
+key ArrowUp 1
+frames 60
+key ArrowLeft 1
+frames 60
+key ArrowDown 1
+frames 60
+key ArrowRight 1
+frames 80
+save p6-s3a
+frames 100
+save p6-s3b
+touch =Retry
+frames 150
+save p6-r0
+key ArrowUp 1
+frames 50
+key ArrowLeft 1
+frames 200
+save p6-r1
+key ArrowDown 1
+frames 200
+save p6-r2
+key ArrowLeft 1
+frames 300
+save p6-r3
+key ArrowUp 1
+frames 300
+save p6-r4
+key ArrowRight 1
+frames 300
+save p6-r5

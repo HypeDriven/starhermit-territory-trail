@@ -15,12 +15,8 @@ until 300 Claim 60 cells
 frames 220
 save tt-land-play
 touch =Move up
-until 1200 =Eliminated
-frames 30
-save tt-land-results
-touch =Next
-until 300 Wide Loop
-frames 220
+frames 240
+save tt-land-wall
 touch =Pause game
 until 300 =Paused
 frames 10

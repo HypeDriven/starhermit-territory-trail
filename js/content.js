@@ -77,9 +77,9 @@ export function buildStages() {
       const n = chapter * 8 + i + 1;
       const mastery = i === 7;
       const size = 22 + chapter * 3 + (i % 3) * 2;
-      const bots = chapter === 0 ? (i < 2 ? 0 : 1) : Math.min(1 + chapter + (i > 3 ? 1 : 0), 5);
+      const bots = chapter === 0 ? 1 : Math.min(1 + chapter + (i > 3 ? 1 : 0), 5);
       const maxTicks = chapter === 3 ? 500 - i * 30 : 900 + chapter * 100;
-      const areaGoal = 60 + chapter * 30 + i * 10;
+      const areaGoal = n === 1 ? 60 : 90 + chapter * 40 + i * 15;
       const seed = parseInt(fnv1a('tt-stage-' + n), 16) >>> 0;
       stages.push(stageDef(n, {
         seed: seed, width: size, height: size, bots: bots,
@@ -168,6 +168,11 @@ export const CHALLENGES = [
     id: 'challenge-hunter', name: 'Hunter', kind: 'elimination',
     goalText: 'Eliminate every rival before the clock runs out.',
     config: { width: 30, height: 30, bots: 3, maxTicks: 1200, areaGoal: 0, seed: 7773 },
+  },
+  {
+    id: 'challenge-duel', name: 'Duel', kind: 'duel',
+    goalText: 'Pick your start, then beat one rival. Your rating changes.',
+    config: { width: 28, height: 28, bots: 1, maxTicks: 1000, areaGoal: 0, seed: 7774, rocks: 8, pickStart: true },
   },
 ];
 

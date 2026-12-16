@@ -1,0 +1,55 @@
+# viewport 390x844@1
+until 600 Territory Trail
+frames 60
+save p01-title
+touch =Learn
+until 300 Steer your trail
+frames 20
+save p02-learn
+touch Steer your trail
+until 300 Steer your trail:
+frames 220
+save p03-lesson
+touch =Move up
+frames 20
+touch =Move left
+frames 20
+touch =Move down
+until 600 Lesson complete
+frames 30
+save p04-lessondone
+touch =Home
+until 300 Daily Challenge
+touch =Choose a mode
+until 300 40 authored stages
+frames 10
+save p05-modes
+touch Journey. 40 authored stages
+until 300 Authored progression
+frames 10
+save p06-stages
+touch 1.
+frames 200
+save p07-j1
+touch =Move up
+frames 12
+touch =Move left
+frames 20
+save p08b
+touch =Move down
+frames 14
+save p09-out
+touch =Move right
+frames 40
+save p10-claim
+touch =Move up
+frames 20
+touch =Move left
+frames 30
+touch =Move down
+frames 20
+touch =Move right
+frames 60
+save p11-claim2
+frames 300
+save p12-end

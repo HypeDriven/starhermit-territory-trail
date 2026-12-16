@@ -45,7 +45,7 @@ export interface Results {
 export type Msg = { key: string; vars?: Record<string, string | number> } | { sh: string; vars?: Record<string, string | number> } | null;
 export interface Hosted {
   lobby: LobbyClient | null; match: MatchClient | null; room: string | null; status: Msg; busy: boolean;
-  state: State | null; prevState: State | null; snapAt: number; table: { seats: { id: string; name: string; ai: boolean; userId: string | null }[] } | null;
+  state: State | null; prevState: State | null; snapAt: number; table: { teams?: boolean; seats: { id: string; name: string; ai: boolean; userId: string | null; team?: number }[] } | null;
 }
 
 const PALETTES: Record<string, string[] | null> = {
@@ -65,6 +65,7 @@ export const app = {
   session: null as Session | null,
   mode: null as Mode | null,
   modeData: null as ModeData | null,
+  hostSize: "medium" as "small" | "medium" | "large", hostFriends: false,
   setupMode: "learn" as "journey" | "practice" | "challenge" | "learn",
   streak: 0,
   results: null as Results | null,
@@ -284,6 +285,26 @@ export function undo(): void {
     render.update(app.session.state, 1);
   }
 }
+/** Picking phase: places the local start on a tapped cell. */
+export function pickStart(x: number, y: number): void {
+  const s = app.session;
+  if (!s || !s.state.picking) return;
+  const res = s.pickStart(x, y);
+  audio.play(res.ok ? "input" : "invalid");
+  if (!res.ok) { announce(T("pickTaken")); return; }
+  render.endTick(s.state);
+  render.update(s.state, 1);
+}
+/** True while the round can be called (one color holds the call share of the board). */
+export function canCall(): boolean {
+  const st = viewState();
+  return !!st && app.phase === "active" && R.callAllowed(st) && !(app.hosted?.match?.over);
+}
+export function callRound(): void {
+  const H = app.hosted;
+  if (H && H.match) { H.match.call(); announce(T("callSent")); return; }
+  if (app.session) { app.session.callRound(); announce(T("callSent")); }
+}
 export function cameraReset(): void { render.resetCamera(); announce(T("cameraReset")); }
 
 // ------------------------------------------------------------------ round end (main.js onRoundEnd)
@@ -323,6 +344,12 @@ function onRoundEnd(state: State): void {
       progressText = () => T("newDailyBest", { n: score });
     }
     app.streak = won ? app.streak + 1 : 0;
+  } else if (md.mode === "challenge" && md.challenge?.id === "challenge-duel") {
+    // Elo against a 1000-rated rival (K 24); a draw counts as half
+    const before = prog.rating, expect = 1 / (1 + Math.pow(10, (1000 - before) / 400));
+    const result = won ? 1 : state.winner ? 0 : 0.5;
+    prog.rating = Math.max(100, Math.round(before + 24 * (result - expect)));
+    progressText = () => T("ratingChange", { before, after: prog.rating });
   } else if (md.mode === "practice") progressText = () => T("practiceUnranked");
   platform.persist();
   audio.play(won ? "win" : "lose");
@@ -338,7 +365,13 @@ function onRoundEnd(state: State): void {
 }
 export function resultsHeadline(r: Results): string {
   const local = r.state.players.find((p) => p.id === r.localId);
-  return r.state.winner === r.localId ? T("victory") : local && !local.alive ? T("eliminated") : T("roundOver");
+  return wonRound(r.state, r.localId) ? T("victory") : local && !local.alive ? T("eliminated") : T("roundOver");
+}
+export function wonRound(st: State, localId: string): boolean {
+  if (!st.winner || !localId) return false;
+  if (!st.teams) return st.winner === localId;
+  const local = st.players.find((p) => p.id === localId);
+  return !!local && local.team === st.players.find((p) => p.id === st.winner)?.team;
 }
 export function resultsLbLine(): string | null {
   const lb = app.results?.lb;
@@ -428,6 +461,11 @@ function pointerInput(wasActive: boolean): void {
     if (s.x < field.x || s.y < field.y || s.x > field.x + field.width || s.y > field.y + field.height) continue;
     const dx = (r.x - s.x) / sc, dy = (r.y - s.y) / sc;
     const dist = Math.hypot(dx, dy);
+    if (app.session && app.session.state.picking) {
+      const cell = render.pickCell(r.x, r.y);
+      if (cell && dist <= 24) pickStart(cell.x, cell.y);
+      continue;
+    }
     if (dist > 24) sendDir(Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? "right" : "left") : (dy > 0 ? "down" : "up"));
     else if (r.t - s.t < 400) {
       // tap: steer toward the tapped cell relative to the marker
@@ -476,7 +514,49 @@ export function clockText(): string {
   const st = viewState();
   if (!st || app.phase === "title" || app.phase === "mode-select") return "";
   const remainSec = Math.ceil(Math.max(0, st.maxTicks - st.tick) * TICK_MS / 1000);
-  return T("timeLeft", { time: Math.floor(remainSec / 60) + ":" + String(remainSec % 60).padStart(2, "0") });
+  const me = localPlayer();
+  const goal = st.areaGoal > 0 && me && !st.teams ? `  ${me.area}/${st.areaGoal}` : "";
+  return T("timeLeft", { time: Math.floor(remainSec / 60) + ":" + String(remainSec % 60).padStart(2, "0") }) + goal + "  " + shareMeter(st);
+}
+/** Where home is while the trail is exposed: an arrow and the distance to the nearest own tile (" ↙ 5"). */
+export function homeHint(): string {
+  const st = viewState(), me = localPlayer();
+  if (!st || !me || !me.alive || me.trail.length === 0) return "";
+  const own = st.players.indexOf(me) + 1;
+  let best = -1, bd = Infinity;
+  for (let i = 0; i < st.cells.length; i++) {
+    const o = st.cells[i]!;
+    if (o === 0 || (o !== own && !(st.teams && st.players[o - 1]!.team === me.team))) continue;
+    const d = Math.abs((i % st.width) - me.x) + Math.abs(((i / st.width) | 0) - me.y);
+    if (d < bd) { bd = d; best = i; }
+  }
+  if (best < 0 || bd === 0) return "";
+  const dx = (best % st.width) - me.x, dy = ((best / st.width) | 0) - me.y;
+  const arrow = Math.abs(dx) > Math.abs(dy) * 2 ? (dx > 0 ? "→" : "←") : Math.abs(dy) > Math.abs(dx) * 2 ? (dy > 0 ? "↓" : "↑") : dx > 0 ? (dy > 0 ? "↘" : "↗") : (dy > 0 ? "↙" : "↖");
+  let threat = false;
+  for (const o of st.players) {
+    if (o === me || !o.alive || (st.teams && o.team === me.team)) continue;
+    for (const c of me.trail) if (Math.abs((c % st.width) - o.x) + Math.abs(((c / st.width) | 0) - o.y) <= 4) { threat = true; break; }
+    if (threat) break;
+  }
+  return ` ${arrow} ${bd}${threat ? " ⚠" : ""}`;
+}
+/** The "+N" shown for a moment when the local player's land jumps (a claim). */
+export const claimPop = { n: 0, until: 0 };
+let popArea = -1;
+export function trackClaimPop(): void {
+  const me = localPlayer();
+  if (!me || app.phase !== "active") { popArea = -1; return; }
+  if (popArea >= 0 && me.area - popArea >= 4 && me.trail.length === 0) { claimPop.n = me.area - popArea; claimPop.until = clockMs + 1400; }
+  popArea = me.area;
+}
+/** Each color's share of the board in colour order ("34% · 12% · 3%"); owning 100% ends the round. */
+export function shareMeter(st: State): string {
+  const me = localPlayer();
+  return R.shareOwners(st).map((s) => {
+    const mine = me && (st.teams ? me.team === s.team : s.id === me.id);
+    return (mine ? "▶" : "") + s.percent + "%";
+  }).join(" · ");
 }
 function trackLesson(state: State): void {
   const l = app.lesson!, st = app.lessonStats;
@@ -502,14 +582,16 @@ export function openHosted(): void {
   show("hosted", null);
 }
 function newHosted(status: Msg): Hosted { return { lobby: null, match: null, room: null, status, busy: false, state: null, prevState: null, snapAt: 0, table: null }; }
-export async function hostedJoin(create: boolean): Promise<void> {
+export function cycleHostSize(): void { app.hostSize = app.hostSize === "small" ? "medium" : app.hostSize === "medium" ? "large" : "small"; }
+export function toggleHostFriends(): void { app.hostFriends = !app.hostFriends; }
+export async function hostedJoin(create: boolean, teams = false): Promise<void> {
   if (!platform.signedIn()) return;
   if (app.hosted?.lobby || app.hosted?.match) hostedLeave();
   const H = newHosted({ key: create ? "creatingRoom" : "lookingForRoom" });
   H.busy = true;
   app.hosted = H;
   try {
-    const room = create ? await createRoom(platform.adapter) : await quickJoin(platform.adapter);
+    const room = create ? await createRoom(platform.adapter, teams, app.hostSize, app.hostFriends) : await quickJoin(platform.adapter, teams);
     if (app.hosted !== H) return;
     H.busy = false;
     if (!room) { H.status = { key: "noOpenRooms" }; return; }
@@ -539,11 +621,14 @@ function attachLobby(H: Hosted, room: import("starhermit:platform").Room): void 
   lobby.connect();
 }
 export function hostedStart(): void { void app.hosted?.lobby?.start(); }
-export function rosterNames(): { name: string; you: boolean }[] {
+export function rosterNames(): { name: string; you: boolean; team?: number }[] {
   const lobby = app.hosted?.lobby;
   if (!lobby) return [];
   const me = platform.userId();
-  return lobby.participants.map((p: import("starhermit:platform").Participant) => ({ name: p.displayName || p.username, you: !!me && p.userId === me }));
+  return lobby.participants.map((p: import("starhermit:platform").Participant) => ({
+    name: p.displayName || p.username, you: !!me && p.userId === me,
+    team: lobby.room.teamCount > 1 ? p.team : undefined,
+  }));
 }
 function startMatch(H: Hosted, room: import("starhermit:platform").Room): void {
   H.status = { key: "roundStartingStatus" };
@@ -563,7 +648,14 @@ function startMatch(H: Hosted, room: import("starhermit:platform").Room): void {
   app.results = null;
   app.exposed = false;
   const label = H.room ?? "room";
-  app.modeData = { mode: "hosted", theme: "tide-pool", goal: () => T("goalHosted"), label: () => T("labelHosted", { room: label }) };
+  app.modeData = { mode: "hosted", theme: "tide-pool",
+    goal: () => m.table?.teams ? T("teamRoundGoal") : T("goalHosted"),
+    label: () => {
+      const team = localPlayer()?.team;
+      const roomLabel = T("labelHosted", { room: label });
+      return team == null ? roomLabel : `${roomLabel} · ${T("teamNumber", { n: team + 1 })}`;
+    },
+  };
   app.phase = "preparing";
   app.hostedScreen = false;
   app.attract = null;
@@ -599,7 +691,7 @@ function onSnap(H: Hosted, m: MatchClient, snap: { ph: string; cd: number; ev: {
     lastCount = 0;
     app.phase = "active";
     showHudOnly();
-    announce(T("goalHosted"));
+    announce(m.table.teams ? T("teamRoundGoal") : T("goalHosted"));
   }
   const p = localPlayer();
   if (p) {
@@ -622,7 +714,7 @@ function onHostedOver(H: Hosted, over: HostedOver): void {
   const r: Results = { state, localId, rank: over.rank, unlocked: [], progressText: () => T("hostedResultServer", { reason: L.endReason(reason) }), lb: null, hosted: true };
   app.results = r;
   show("results");
-  audio.play(over.winner && over.winner === localId ? "win" : "lose");
+  audio.play(wonRound(state, localId) ? "win" : "lose");
   announce(`${resultsHeadline(r)}. ${r.progressText()}`);
   // the round is over: the room closes with it; drop our sockets and seat
   m.close();
@@ -751,6 +843,8 @@ onRender(__l10nRender(() => {
       let alpha = 1;
       if (app.hosted?.match) alpha = Math.min(1, (clockMs - app.hosted.snapAt) / 125);
       else if (app.session && !app.session.paused && app.phase === "active") alpha = Math.min(1, app.session.accumulator / TICK_MS);
+      trackClaimPop();
+      render.setFollow(app.modeData ? (app.hosted?.match ? app.hosted.match.seat : app.session ? app.session.localPlayerIndex() : -1) : -1);
       render.update(st, alpha, pendingClaims.splice(0));
     } else pendingClaims.length = 0;
     flushAnnouncements();
